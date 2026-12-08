@@ -116,3 +116,7 @@ Reuse terms are recorded in [LICENSE](LICENSE). Third-party assets and dependenc
 Repository maintained in [Sam O’Brien-Olinger’s GitHub account](https://github.com/SamOBrienOlinger). For a problem or suggested improvement, [open an issue](https://github.com/SamOBrienOlinger/know-yellowknife/issues) with the affected page or command, steps to reproduce, and expected behaviour.
 
 [Back to top](#know-yellowknife)
+
+### Custom-domain cutover
+
+The intended canonical site is `https://know-yellowknife.socialfabricsoftware.com/`. Confirm branch-based Pages publishing, merge the verified CNAME into the publishing source, and retain the existing Cloudflare CNAME to `samobrienolinger.github.io` with DNS only and Auto TTL. Enable Enforce HTTPS and test live navigation, the quiz and AllyIndex before replacing public links. No project `www` record is required.
