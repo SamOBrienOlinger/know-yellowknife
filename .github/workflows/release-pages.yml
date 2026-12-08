@@ -1,0 +1,45 @@
+name: Release tested main to Pages
+on:
+  workflow_dispatch:
+    inputs:
+      main_commit:
+        description: Exact current main SHA with passing static site checks
+        required: true
+        type: string
+permissions:
+  contents: write
+  actions: read
+  pages: write
+concurrency:
+  group: know-yellowknife-pages-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          REQUESTED_MAIN_COMMIT: ${{ inputs.main_commit }}
+        with:
+          script: |
+            const sha=process.env.REQUESTED_MAIN_COMMIT.trim();
+            const repository=context.repo;
+            const publishing='sam-dev-1.0';
+            if(context.ref!=='refs/heads/main'||!/^[0-9a-f]{40}$/.test(sha))throw Error('Release requires exact main SHA');
+            const head=async branch=>(await github.rest.git.getRef({...repository,ref:'heads/'+branch})).data.object.sha;
+            if(await head('main')!==sha)throw Error('Main moved');
+            const {data:runs}=await github.rest.actions.listWorkflowRuns({...repository,workflow_id:'site-checks.yml',branch:'main',head_sha:sha,event:'push',per_page:20});
+            const latest=runs.workflow_runs.filter(r=>r.head_sha===sha&&r.head_branch==='main').sort((a,b)=>b.run_number-a.run_number||b.run_attempt-a.run_attempt)[0];
+            if(!latest||latest.status!=='completed'||latest.conclusion!=='success')throw Error('Exact main checks must pass');
+            const {data:pages}=await github.rest.repos.getPages(repository);
+            if(pages.build_type!=='legacy'||pages.source?.branch!==publishing||pages.source?.path!=='/'||pages.cname!=='know-yellowknife.socialfabricsoftware.com'||!pages.https_enforced)throw Error('Unexpected Pages configuration');
+            const {data:cname}=await github.rest.repos.getContent({...repository,path:'CNAME',ref:sha});
+            if(cname.type!=='file'||Buffer.from(cname.content,'base64').toString('utf8').trim()!==pages.cname)throw Error('Candidate CNAME differs');
+            const before=await head(publishing);
+            const {data:comparison}=await github.rest.repos.compareCommits({...repository,base:before,head:sha});
+            if(!['ahead','identical'].includes(comparison.status))throw Error('Publishing branch cannot be fast-forwarded');
+            if(await head('main')!==sha||await head(publishing)!==before)throw Error('Branch moved during checks');
+            if(before!==sha)await github.rest.git.updateRef({...repository,ref:'heads/'+publishing,sha,force:false});
+            if(await head(publishing)!==sha)throw Error('Publishing revision differs');
+            await github.rest.repos.requestPagesBuild(repository);
+            await core.summary.addHeading('Pages build requested').addRaw('Revision: '+sha+'\n\nVerify production before reporting release complete.').write();

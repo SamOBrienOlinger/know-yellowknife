@@ -28,11 +28,17 @@ jobs:
           script: |
             const { data: pages } = await github.rest.repos.getPages(context.repo);
             console.log(JSON.stringify({source: pages.source, build_type: pages.build_type, cname: pages.cname, https_enforced: pages.https_enforced, status: pages.status}));
-            if (pages.build_type === 'workflow' || pages.source?.branch !== 'main' || pages.source?.path !== '/') {
-              core.setFailed('Confirm the actual Pages source before merging the branch-based CNAME.');
+            if (pages.build_type !== 'legacy' || pages.source?.branch !== 'sam-dev-1.0' || pages.source?.path !== '/') {
+              core.setFailed('Unexpected publishing source; retain the verified branch and root.');
             }
-            if (pages.cname && pages.cname !== 'know-yellowknife.socialfabricsoftware.com') {
-              core.setFailed('A different custom domain is configured; do not overwrite it automatically.');
+            if (pages.cname !== 'know-yellowknife.socialfabricsoftware.com' || !pages.https_enforced) {
+              core.setFailed('The verified custom domain and HTTPS enforcement must be retained.');
+            }
+            const candidate = context.payload.pull_request?.head?.sha || context.sha;
+            const { data: source } = await github.rest.git.getRef({...context.repo, ref:'heads/sam-dev-1.0'});
+            const { data: comparison } = await github.rest.repos.compareCommits({...context.repo, base:source.object.sha, head:candidate});
+            if (!['ahead','identical'].includes(comparison.status)) {
+              core.setFailed('Candidate must preserve the live publishing branch history.');
             }
   browser:
     name: Static site smoke checks (${{ matrix.browser }})

@@ -1,0 +1,27 @@
+name: Verify published Know Yellowknife
+on:
+  push:
+    branches: [sam-dev-1.0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      TEST_BASE_URL: https://know-yellowknife.socialfabricsoftware.com/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Confirm deployed candidate files and secure redirects
+        run: node scripts/verify-published-domain.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.63.0
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node scripts/browser-domain-smoke.mjs ${{ matrix.browser }}
