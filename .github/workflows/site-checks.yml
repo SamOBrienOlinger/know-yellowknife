@@ -1,0 +1,67 @@
+name: Know Yellowknife static site checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+  pages-source:
+    name: Confirm existing Pages publishing source (read only)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { data: pages } = await github.rest.repos.getPages(context.repo);
+            console.log(JSON.stringify({source: pages.source, build_type: pages.build_type, cname: pages.cname, https_enforced: pages.https_enforced, status: pages.status}));
+            if (pages.build_type !== 'legacy' || pages.source?.branch !== 'sam-dev-1.0' || pages.source?.path !== '/') {
+              core.setFailed('Unexpected publishing source; retain the verified branch and root.');
+            }
+            if (pages.cname !== 'know-yellowknife.socialfabricsoftware.com' || !pages.https_enforced) {
+              core.setFailed('The verified custom domain and HTTPS enforcement must be retained.');
+            }
+            const candidate = context.payload.pull_request?.head?.sha || context.sha;
+            const { data: source } = await github.rest.git.getRef({...context.repo, ref:'heads/sam-dev-1.0'});
+            const { data: comparison } = await github.rest.repos.compareCommits({...context.repo, base:source.object.sha, head:candidate});
+            if (!['ahead','identical'].includes(comparison.status)) {
+              core.setFailed('Candidate must preserve the live publishing branch history.');
+            }
+  browser:
+    name: Static site smoke checks (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --package-lock=false playwright@1.63.0
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Check page rendering, mobile navigation and quiz start
+        run: |
+          node scripts/dev-server.js --host 127.0.0.1 --port 4173 > /tmp/kyk-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4173/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/browser-domain-smoke.mjs ${{ matrix.browser }}

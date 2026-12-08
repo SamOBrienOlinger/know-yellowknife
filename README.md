@@ -4,14 +4,14 @@ An educational website about Yellowknife’s peoples, histories, languages and c
 
 **HTML · CSS · JavaScript**
 
-[Visit the website](https://samobrienolinger.github.io/know-yellowknife/) · [Getting started](#getting-started) · [Data model](#entity-relationship-diagrams) · [Repository guide](#repository-guide) · [Checks](#checks-and-review) · [Credits](#credits-and-reuse)
+[Visit the website](https://know-yellowknife.socialfabricsoftware.com/) · [Getting started](#getting-started) · [Data model](#entity-relationship-diagrams) · [Repository guide](#repository-guide) · [Checks](#checks-and-review) · [Credits](#credits-and-reuse)
 
 <img src="assets/images/hero-yellowknife-graphic-novel.webp" alt="Graphic novel illustration of Yellowknife and its surrounding lakes and autumn forest" width="880">
 
 ## What you can explore
 
 - Source-linked learning cards and a replayable ten-question quiz.
-- Answer explanations and a device-local best score.
+- Answer explanations and an optional device-local best score, saved only with permission.
 - Translation controls and accessibility information.
 - About, contact and privacy pages.
 
@@ -19,13 +19,13 @@ An educational website about Yellowknife’s peoples, histories, languages and c
 
 1. Browse the Learn page and follow the sources attached to each topic.
 2. Answer ten questions in the Quiz and read the explanations.
-3. Replay to explore a different selection and compare your device-local best score.
+3. Replay to explore a different selection and compare your best score if you allow local storage.
 
 > **Project notes:** Content is independently compiled and has not undergone formal community review. The contact form validates locally without transmitting messages. Consult the cited Indigenous-led and official sources for their own accounts.
 
 ## Entity relationship diagrams
 
-The static learning site defines its learning cards and quiz questions in JavaScript. It keeps a best quiz score on the device.
+The static learning site defines its learning cards and quiz questions in JavaScript. It can keep a best quiz score on the device with consent.
 
 ### Learning content
 
@@ -78,7 +78,7 @@ Generate fresh results from the revision you are working on; historical test rep
 
 ## Deployment
 
-A GitHub Pages site is configured for this repository. Its published URL is linked at the top of this README.
+GitHub Pages publishes from the root of `sam-dev-1.0`; its custom domain is `know-yellowknife.socialfabricsoftware.com`, with HTTPS enforced. Develop and review on `main`. Use the guarded Release tested main to Pages workflow after the exact main revision passes static, browser and Pages-source checks. It only permits a fast-forward of the publishing branch, preserving its history.
 
 ## Useful resources
 
@@ -116,3 +116,7 @@ Reuse terms are recorded in [LICENSE](LICENSE). Third-party assets and dependenc
 Repository maintained in [Sam O’Brien-Olinger’s GitHub account](https://github.com/SamOBrienOlinger). For a problem or suggested improvement, [open an issue](https://github.com/SamOBrienOlinger/know-yellowknife/issues) with the affected page or command, steps to reproduce, and expected behaviour.
 
 [Back to top](#know-yellowknife)
+
+### Custom-domain cutover
+
+The canonical site is `https://know-yellowknife.socialfabricsoftware.com/`. Keep the existing Cloudflare CNAME to `samobrienolinger.github.io` DNS only (Auto TTL), and retain the current Pages source and Enforce HTTPS. Verify the actual published routes after each release. No project `www` record is required. The former GitHub Pages project path should redirect to this secure hostname.
