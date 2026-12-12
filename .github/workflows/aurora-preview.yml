@@ -1,0 +1,33 @@
+name: Render aurora preview
+on:
+  push:
+    branches: [preview/aurora-video]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --package-lock=false playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - name: Render exact animation frames
+        run: node scripts/render-aurora-preview.mjs
+      - name: Encode portable video and GIF
+        run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          ffmpeg -y -framerate 24 -i /tmp/aurora-frames/%03d.png -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart aurora-preview.mp4
+          ffmpeg -y -framerate 24 -i /tmp/aurora-frames/%03d.png -vf "fps=15,scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer" -loop 0 aurora-preview.gif
+          cp /tmp/aurora-frames/027.png aurora-night.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yellowknife-aurora-preview
+          path: |
+            aurora-preview.mp4
+            aurora-preview.gif
+            aurora-night.png
+          retention-days: 7
