@@ -55,14 +55,14 @@ try {
       await page.goto(base);
       await page.waitForFunction(() => window.__kykAuroraTrace?.ended, null, {timeout: 10000});
       const trace = await page.evaluate(() => window.__kykAuroraTrace);
-      assert.equal(trace.duration, '2s');
+      assert.equal(trace.duration, '2.5s');
       assert.ok(trace.aligned, 'Aurora overlay must align with the artwork at '+width+'px');
       console.log('Aurora frame diagnostics '+mode+' '+width+'px '+JSON.stringify({samples:trace.samples,peak:trace.peak,mid:trace.mid,motionFrames:trace.motion?.length,elapsed:trace.ended-trace.started}));
       assert.ok(trace.peak > .8, 'Night sky must be visible in rendered frames');
       assert.match(trace.mid.filter, /brightness\(/);
       assert.notEqual(trace.mid.motion, 'none');
       assert.ok(trace.motion.length > 1, 'Aurora ribbons must move across visible frames');
-      assert.ok(trace.ended - trace.started  >= 1800 && trace.ended - trace.started < 3500, 'One-shot sequence should settle after 2 seconds');
+      assert.ok(trace.ended - trace.started  >= 2300 && trace.ended - trace.started < 4000, 'One-shot sequence should settle after 2.5 seconds');
       assert.equal(await page.locator('.hero-aurora-overlay').getAttribute('hidden'), '');
       assert.equal(await page.locator('.hero-illustration img').evaluate(img=>getComputedStyle(img).filter), 'none');
       assert.equal(await page.locator('.hero-illustration').getAttribute('data-aurora-state'), 'complete');

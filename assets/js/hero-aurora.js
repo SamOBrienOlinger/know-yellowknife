@@ -39,8 +39,8 @@ if (scene && overlay && still) {
     overlay.getBoundingClientRect();
     scene.classList.add('aurora-running');
     scene.dataset.auroraState = 'running';
-    // CSS restores daylight at 2000ms even if an animationend event is lost.
-    timer = setTimeout(() => finish(), 2300);
+    // CSS restores daylight at 2500ms even if an animationend event is lost.
+    timer = setTimeout(() => finish(), 2800);
   };
   let ready = false;
   const visibilityChanged = () => {

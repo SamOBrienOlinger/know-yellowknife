@@ -3,10 +3,10 @@
 .hero-aurora-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; display: block; }
 .hero-aurora-overlay > svg { display: block; width: 100%; height: 100%; }
 .hero-aurora-overlay[hidden] { display: none !important; }
-.aurora-running .hero-aurora-overlay { animation: kyk-aurora-sky 2s ease-in-out both; }
-.aurora-running > img { animation: kyk-aurora-landscape 2s ease-in-out both; }
-.aurora-running .hero-aurora-far { animation: kyk-aurora-far 2s ease-in-out both; }
-.aurora-running .hero-aurora-near { animation: kyk-aurora-near 2s ease-in-out both; }
+.aurora-running .hero-aurora-overlay { animation: kyk-aurora-sky 2.5s ease-in-out both; }
+.aurora-running > img { animation: kyk-aurora-landscape 2.5s ease-in-out both; }
+.aurora-running .hero-aurora-far { animation: kyk-aurora-far 2.5s ease-in-out both; }
+.aurora-running .hero-aurora-near { animation: kyk-aurora-near 2.5s ease-in-out both; }
 
 @keyframes kyk-aurora-sky {
   0%, 100% { opacity: 0; }
