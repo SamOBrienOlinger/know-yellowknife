@@ -6,7 +6,8 @@ test('aurora is homepage-only, decorative and preserves the original image', asy
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /hero-yellowknife-graphic-novel\.webp/);
   assert.match(html, /width="1661" height="947"/);
-  assert.match(html, /class="hero-aurora-overlay" viewBox="0 0 1661 947" aria-hidden="true" focusable="false" hidden/);
+  assert.match(html, /class="hero-aurora-overlay" aria-hidden="true" hidden/);
+  assert.match(html, /<svg viewBox="0 0 1661 947" focusable="false"/);
   assert.match(html, /clip-path="url\(#kyk-aurora-sky\)"/);
   for (const name of ['learn', 'quiz', 'about', 'contact', 'privacy', 'accessibility']) {
     assert.doesNotMatch(await readFile(new URL('../'+name+'.html', import.meta.url), 'utf8'), /hero-aurora/);

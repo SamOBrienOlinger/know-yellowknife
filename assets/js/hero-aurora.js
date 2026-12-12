@@ -34,6 +34,9 @@ if (scene && overlay && still) {
     if (motion.matches || forcedColors.matches ||
         getComputedStyle(overlay).position !== 'absolute') return finish('skipped');
     overlay.removeAttribute('hidden');
+    // Establish the revealed, transparent HTML layer before starting the animations.
+    // This avoids display-to-animation coalescing differences in WebKit.
+    overlay.getBoundingClientRect();
     scene.classList.add('aurora-running');
     scene.dataset.auroraState = 'running';
     // CSS restores daylight at 1500ms even if an animationend event is lost.

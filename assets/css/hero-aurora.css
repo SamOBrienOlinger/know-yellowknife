@@ -1,6 +1,7 @@
 /* One-shot decorative introduction; the source illustration remains unchanged. */
 .hero-illustration[data-aurora-state] { position: relative; isolation: isolate; }
 .hero-aurora-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; display: block; }
+.hero-aurora-overlay > svg { display: block; width: 100%; height: 100%; }
 .hero-aurora-overlay[hidden] { display: none !important; }
 .aurora-running .hero-aurora-overlay { animation: kyk-aurora-sky 1.5s ease-in-out both; }
 .aurora-running > img { animation: kyk-aurora-landscape 1.5s ease-in-out both; }

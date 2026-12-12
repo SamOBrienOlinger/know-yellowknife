@@ -25,11 +25,25 @@ try {
             trace.duration = getComputedStyle(overlay).animationDuration;
             trace.aligned = Math.abs(overlay.getBoundingClientRect().width - image.getBoundingClientRect().width) < 1 &&
               Math.abs(overlay.getBoundingClientRect().height - image.getBoundingClientRect().height) < 1;
-            setTimeout(() => {
-              trace.mid = {opacity: Number(getComputedStyle(overlay).opacity),
-                filter: getComputedStyle(image).filter,
-                motion: getComputedStyle(overlay.querySelector('.hero-aurora-near')).transform};
-            }, 650);
+            // Sample rendered frames rather than a single wall-clock timeout.
+            // Slow CI browsers may deliver timers after the animation has progressed.
+            trace.samples = 0;
+            trace.peak = 0;
+            trace.motion = [];
+            const sample = () => {
+              if (scene.dataset.auroraState !== 'running') return;
+              const opacity = Number(getComputedStyle(overlay).opacity);
+              const filter = getComputedStyle(image).filter;
+              const transform = getComputedStyle(overlay.querySelector('.hero-aurora-near')).transform;
+              trace.samples++;
+              if (opacity > trace.peak) {
+                trace.peak = opacity;
+                trace.mid = {opacity, filter, motion: transform};
+              }
+              if (opacity > .5 && transform !== 'none' && !trace.motion.includes(transform)) trace.motion.push(transform);
+              requestAnimationFrame(sample);
+            };
+            requestAnimationFrame(sample);
           }
           if (scene.dataset.auroraState === 'complete') {
             trace.ended = performance.now();
@@ -43,9 +57,11 @@ try {
       const trace = await page.evaluate(() => window.__kykAuroraTrace);
       assert.equal(trace.duration, '1.5s');
       assert.ok(trace.aligned, 'Aurora overlay must align with the artwork at '+width+'px');
-      assert.ok(trace.mid?.opacity > .8, 'Night sky must be visible mid-animation');
+      console.log('Aurora frame diagnostics '+mode+' '+width+'px '+JSON.stringify({samples:trace.samples,peak:trace.peak,mid:trace.mid,motionFrames:trace.motion?.length,elapsed:trace.ended-trace.started}));
+      assert.ok(trace.peak > .8, 'Night sky must be visible in rendered frames');
       assert.match(trace.mid.filter, /brightness\(/);
       assert.notEqual(trace.mid.motion, 'none');
+      assert.ok(trace.motion.length > 1, 'Aurora ribbons must move across visible frames');
       assert.ok(trace.ended - trace.started >= 1300 && trace.ended - trace.started < 3000, 'One-shot sequence should settle after 1.5 seconds');
       assert.equal(await page.locator('.hero-aurora-overlay').getAttribute('hidden'), '');
       assert.equal(await page.locator('.hero-illustration img').evaluate(img=>getComputedStyle(img).filter), 'none');
