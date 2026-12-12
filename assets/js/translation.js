@@ -164,6 +164,6 @@ export const initialiseTranslationControl = menu => {
     if (!panel.hidden && !item.contains(event.target)) closePanel(false);
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !panel.hidden) closePanel(true);
+    if (event.key === 'Escape' && !document.querySelector('#site-privacy-dialog[open]') && !panel.hidden) closePanel(true);
   });
 };

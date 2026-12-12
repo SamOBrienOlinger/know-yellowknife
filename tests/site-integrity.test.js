@@ -36,20 +36,23 @@ test('mobile navigation has a visible label and keyboard escape handling', async
   for (const name of ['index.html', 'learn.html', 'quiz.html', 'about.html', 'contact.html', 'privacy.html', 'accessibility.html']) {
     const html = await readFile(resolve(root, name), 'utf8');
     assert.match(html, /class="nav-toggle-label">Menu</, `${name} needs a visible menu label`);
-    assert.match(html, name === 'privacy.html' ? /assets\/js\/main\.js\?v=privacy-20261111/ : /assets\/js\/main\.js\?v=20260819/, `${name} needs the current shared module version`);
+    assert.match(html, /assets\/js\/main\.js\?v=[\w-]+/, `${name} needs the versioned shared navigation module`);
+    assert.match(html, /aria-controls="site-menu" hidden/, `${name} must not expose an inoperative menu button without JavaScript`);
   }
   const script = await readFile(resolve(root, 'assets/js/main.js'), 'utf8');
   assert.match(script, /event\.key === 'Escape'/);
   assert.match(script, /toggle\.focus\(\)/);
-  assert.match(script, /translation\.js\?v=20260819/);
+  assert.match(script, /translation\.js\?v=[\w-]+/);
 });
 
-test('homepage pathways use descriptive cards without sequence numbers', async () => {
+test('homepage offers three useful task destinations without sequence numbers', async () => {
   const html = await readFile(resolve(root, 'index.html'), 'utf8');
   assert.doesNotMatch(html, /class="card-number"/);
-  assert.match(html, /class="card card-learn"/);
-  assert.match(html, /class="card card-quiz"/);
-  assert.match(html, /class="card card-connect"/);
+  const starts=html.match(/<nav class="start-links"[\s\S]*?<\/nav>/)?.[0];
+  assert.ok(starts, 'homepage needs a starting-point navigation');
+  for(const [href,label] of [['explore.html','Explore the city'],['learn.html','Understand Yellowknife'],['participate.html','Get involved']]) {
+    assert.ok(starts.includes(`href="${href}"`) && starts.includes(label), label);
+  }
 });
 
 test('quiz introduction has no decorative number badge', async () => {

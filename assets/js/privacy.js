@@ -129,7 +129,7 @@ function initialise() {
   banner.id = 'site-privacy-banner';
   banner.className = 'privacy-ui';
   banner.setAttribute('aria-labelledby', 'privacy-banner-title');
-  banner.innerHTML = '<h2 id="privacy-banner-title">Your privacy choices</h2><p>Optional score-saving and Google Translate are off until you choose. You can use the site and quiz without them. Your choice is saved on this browser for up to 180 days. No advertising or analytics is enabled by these controls.</p><a href="privacy.html">Read the privacy and cookie notice</a><div class="privacy-actions"><button type="button" data-reject>Reject optional</button><button type="button" data-settings>Choose settings</button><button type="button" data-accept>Accept optional</button></div>';
+  banner.innerHTML = '<h2 id="privacy-banner-title">Your privacy choices</h2><p>Optional score-saving and Google Translate are off. Choose whether to enable them, or continue with optional features off. Your choice is remembered for up to 180 days.</p><a href="privacy.html">Read the privacy and cookie notice</a><div class="privacy-actions"><button type="button" data-reject>Reject optional</button><button type="button" data-settings>Choose settings</button><button type="button" data-accept>Accept optional</button></div>';
   banner.hidden = !!choice();
   banner.querySelector('[data-reject]').addEventListener('click', () => remember(false, false));
   banner.querySelector('[data-accept]').addEventListener('click', () => remember(true, true));

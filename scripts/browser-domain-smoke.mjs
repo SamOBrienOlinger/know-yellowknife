@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { readdir } from 'node:fs/promises';
 import { chromium, firefox, webkit } from 'playwright';
 const mode=process.argv[2];
 const base=process.env.TEST_BASE_URL || 'http://127.0.0.1:4173/';
 const browser=await ({chromium,firefox,webkit})[mode].launch();
+const pagePaths=(await readdir(new URL('../',import.meta.url))).filter(name=>name.endsWith('.html'));
 try {
   for (const width of [1440,390]) {
     const context=await browser.newContext({viewport:{width,height:900}});
@@ -78,7 +80,7 @@ try {
       }
       await page.locator('#site-menu a[data-nav="learn"]').click();
       assert.ok(page.url().endsWith('/learn.html'));
-      for(const path of ['index.html','learn.html','quiz.html','about.html','contact.html','privacy.html','accessibility.html']){
+      for(const path of pagePaths){
         const response=await page.goto(base+path);
         assert.equal(response.status(),200,path);
         assert.match(await page.title(),/Know Yellowknife/i);
@@ -109,4 +111,15 @@ try {
       console.log('PASS '+mode+' '+(options.reducedMotion?'reduced motion':'JavaScript disabled')+' daytime fallback');
     } finally {await context.close();}
   }
+  const reading=await browser.newContext({viewport:{width:390,height:844},javaScriptEnabled:false});
+  try {
+    const page=await reading.newPage();
+    await page.goto(new URL('learn.html',base).href);
+    assert.equal(await page.locator('.learning-card').count(),13,'All learning entries must be available without scripts');
+    assert.equal(await page.locator('#site-menu a[data-nav="learn"]').isVisible(),true,'Mobile navigation must remain available without scripts');
+    assert.equal(await page.getByText('Loading learning topics…').count(),0);
+    await page.goto(new URL('journey-place-and-people.html',base).href);
+    assert.equal(await page.locator('.chapter-list > li').count(),3,'Journey chapters must be available without scripts');
+    console.log('PASS '+mode+' static learning, journey chapters and mobile navigation without JavaScript');
+  } finally {await reading.close();}
 } finally {await browser.close();}
