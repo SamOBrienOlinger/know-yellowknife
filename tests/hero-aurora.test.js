@@ -14,11 +14,11 @@ test('aurora is homepage-only, decorative and preserves the original image', asy
   }
 });
 
-test('aurora lasts 1500ms with still-image and accessibility fallbacks', async () => {
+test('aurora lasts 2000ms with still-image and accessibility fallbacks', async () => {
   const css = await readFile(new URL('../assets/css/hero-aurora.css', import.meta.url), 'utf8');
   const js = await readFile(new URL('../assets/js/hero-aurora.js', import.meta.url), 'utf8');
-  assert.match(css, /kyk-aurora-sky 1\.5s ease-in-out both/);
-  assert.match(css, /kyk-aurora-landscape 1\.5s ease-in-out both/);
+  assert.match(css, /kyk-aurora-sky 2s ease-in-out both/);
+  assert.match(css, /kyk-aurora-landscape 2s ease-in-out both/);
   assert.match(css, /0%, 100% \{ opacity: 0; \}/);
   assert.match(css, /0%, 100% \{ filter: none; \}/);
   assert.match(css, /prefers-reduced-motion: reduce/);
@@ -26,6 +26,6 @@ test('aurora lasts 1500ms with still-image and accessibility fallbacks', async (
   assert.doesNotMatch(css, /infinite/);
   assert.match(js, /still\.decode\(\)/);
   assert.match(js, /animationend/);
-  assert.match(js, /setTimeout\(\(\) => finish\(\), 1800\)/);
+  assert.match(js, /setTimeout\(\(\) => finish\(\), 2300\)/);
   assert.match(js, /scene\.classList\.remove\('aurora-running'\)/);
 });
