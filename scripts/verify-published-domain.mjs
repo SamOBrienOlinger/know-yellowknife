@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const base='https://know-yellowknife.socialfabricsoftware.com/';
 const digest=b=>createHash('sha256').update(b).digest('hex');
-const paths=['index.html','privacy.html','assets/js/privacy.js','assets/js/quiz.js'];
+const paths=['index.html','learn.html','quiz.html','about.html','contact.html','privacy.html','accessibility.html','assets/css/styles.css','assets/images/social-fabric-wordmark-dark.svg','assets/js/privacy.js','assets/js/quiz.js'];
 let verified=false;
 const expected=await Promise.all(paths.map(async path=>[path,digest(await readFile(path))]));
 for(let attempt=0;attempt<36;attempt++){

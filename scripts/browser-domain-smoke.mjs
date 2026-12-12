@@ -85,6 +85,24 @@ try {
         const metrics=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.scrollingElement.scrollWidth,broken:[...document.images].filter(img=>img.complete&&!img.naturalWidth&&img.getBoundingClientRect().width>0).map(img=>img.src)}));
         assert.ok(metrics.scroll<=metrics.width+2,path+' horizontal overflow');
         assert.deepEqual(metrics.broken,[],path+' broken images');
+        const credit=page.locator('.site-footer .developer-credit');
+        const brand=credit.getByRole('link',{name:'Social Fabric Software',exact:true});
+        assert.equal(await brand.count(),1,path+' accessible footer logo');
+        assert.equal(await brand.getAttribute('href'),'https://www.socialfabricsoftware.com/#top');
+        assert.equal(await credit.locator('.developer-credit-copyright').innerText(),'Copyright © 2026. All rights reserved');
+        await brand.scrollIntoViewIfNeeded();
+        const logo=brand.locator('img');
+        await logo.evaluate(img=>img.decode());
+        const layout=await brand.evaluate(link=>{
+          const img=link.querySelector('img');
+          const a=link.getBoundingClientRect(),b=img.getBoundingClientRect();
+          return {height:a.height,width:b.width,imageHeight:b.height,left:b.left,right:b.right,viewport:document.documentElement.clientWidth,naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight};
+        });
+        assert.ok(layout.height>=44,path+' footer link must have a 44px touch target');
+        assert.ok(layout.width>0&&layout.imageHeight>0&&layout.left>=-1&&layout.right<=layout.viewport+1,path+' wordmark must fit the viewport');
+        assert.ok(Math.abs(layout.width/layout.imageHeight-layout.naturalWidth/layout.naturalHeight)<.25,path+' wordmark aspect ratio');
+        await brand.focus();
+        assert.equal(await brand.evaluate(link=>document.activeElement===link),true,path+' footer link is keyboard focusable');
       }
       await page.goto(new URL('quiz.html',base).href);
       await page.locator('#start-quiz').click();
@@ -106,7 +124,13 @@ try {
       assert.equal(await page.locator('.hero-aurora-overlay').isVisible(), false);
       assert.equal(await page.locator('.hero-illustration img').isVisible(), true);
       assert.equal(await page.locator('.hero-illustration img').evaluate(img=>getComputedStyle(img).filter), 'none');
-      console.log('PASS '+mode+' '+(options.reducedMotion?'reduced motion':'JavaScript disabled')+' daytime fallback');
+      const credit=page.locator('.site-footer .developer-credit');
+      const brand=credit.getByRole('link',{name:'Social Fabric Software',exact:true});
+      await brand.scrollIntoViewIfNeeded();
+      await brand.locator('img').evaluate(img=>img.decode());
+      assert.equal(await brand.getAttribute('href'),'https://www.socialfabricsoftware.com/#top');
+      assert.equal(await credit.locator('.developer-credit-copyright').innerText(),'Copyright © 2026. All rights reserved');
+      console.log('PASS '+mode+' '+(options.reducedMotion?'reduced motion':'JavaScript disabled')+' daytime fallback and footer branding');
     } finally {await context.close();}
   }
 } finally {await browser.close();}
