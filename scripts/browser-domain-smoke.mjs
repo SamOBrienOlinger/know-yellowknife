@@ -13,7 +13,60 @@ try {
       if(response.url().startsWith(base) && ['image','script','stylesheet','font'].includes(response.request().resourceType()) && response.status()>=400) errors.push('HTTP '+response.status()+' '+response.url());
     });
     try {
+      await page.addInitScript(() => {
+        const trace = window.__kykAuroraTrace = {};
+        const observer = new MutationObserver(() => {
+          const scene = document.querySelector('.hero-illustration[data-aurora-state]');
+          if (!scene) return;
+          if (scene.dataset.auroraState === 'running' && !trace.started) {
+            trace.started = performance.now();
+            const overlay = scene.querySelector('.hero-aurora-overlay');
+            const image = scene.querySelector('img');
+            trace.duration = getComputedStyle(overlay).animationDuration;
+            trace.aligned = Math.abs(overlay.getBoundingClientRect().width - image.getBoundingClientRect().width) < 1 &&
+              Math.abs(overlay.getBoundingClientRect().height - image.getBoundingClientRect().height) < 1;
+            // Sample rendered frames rather than a single wall-clock timeout.
+            // Slow CI browsers may deliver timers after the animation has progressed.
+            trace.samples = 0;
+            trace.peak = 0;
+            trace.motion = [];
+            const sample = () => {
+              if (scene.dataset.auroraState !== 'running') return;
+              const opacity = Number(getComputedStyle(overlay).opacity);
+              const filter = getComputedStyle(image).filter;
+              const transform = getComputedStyle(overlay.querySelector('.hero-aurora-near')).transform;
+              trace.samples++;
+              if (opacity > trace.peak) {
+                trace.peak = opacity;
+                trace.mid = {opacity, filter, motion: transform};
+              }
+              if (opacity > .5 && transform !== 'none' && !trace.motion.includes(transform)) trace.motion.push(transform);
+              requestAnimationFrame(sample);
+            };
+            requestAnimationFrame(sample);
+          }
+          if (scene.dataset.auroraState === 'complete') {
+            trace.ended = performance.now();
+            observer.disconnect();
+          }
+        });
+        observer.observe(document, {subtree:true,attributes:true,attributeFilter:['data-aurora-state']});
+      });
       await page.goto(base);
+      await page.waitForFunction(() => window.__kykAuroraTrace?.ended, null, {timeout: 10000});
+      const trace = await page.evaluate(() => window.__kykAuroraTrace);
+      assert.equal(trace.duration, '2.5s');
+      assert.ok(trace.aligned, 'Aurora overlay must align with the artwork at '+width+'px');
+      console.log('Aurora frame diagnostics '+mode+' '+width+'px '+JSON.stringify({samples:trace.samples,peak:trace.peak,mid:trace.mid,motionFrames:trace.motion?.length,elapsed:trace.ended-trace.started}));
+      assert.ok(trace.peak > .8, 'Night sky must be visible in rendered frames');
+      assert.match(trace.mid.filter, /brightness\(/);
+      assert.notEqual(trace.mid.motion, 'none');
+      assert.ok(trace.motion.length > 1, 'Aurora ribbons must move across visible frames');
+      assert.ok(trace.ended - trace.started  >= 2300 && trace.ended - trace.started < 4000, 'One-shot sequence should settle after 2.5 seconds');
+      assert.equal(await page.locator('.hero-aurora-overlay').getAttribute('hidden'), '');
+      assert.equal(await page.locator('.hero-illustration img').evaluate(img=>getComputedStyle(img).filter), 'none');
+      assert.equal(await page.locator('.hero-illustration').getAttribute('data-aurora-state'), 'complete');
+      console.log('PASS '+mode+' '+width+'px aurora timing, alignment and daytime restoration');
       await page.locator('#site-privacy-banner [data-reject]').click();
       if(width===390) {
         const toggle=page.locator('.nav-toggle');
@@ -40,6 +93,20 @@ try {
       assert.ok(await page.locator('#answer-options button').count()>0,'Quiz answers missing');
       assert.deepEqual(errors,[]);
       console.log('PASS '+mode+' '+width+'px rendering, navigation, privacy choice and quiz start');
+    } finally {await context.close();}
+  }
+  for (const options of [{reducedMotion:'reduce'}, {javaScriptEnabled:false}]) {
+    const context=await browser.newContext({viewport:{width:390,height:844},...options});
+    try {
+      const page=await context.newPage();
+      await page.goto(base);
+      if(options.reducedMotion) {
+        await page.waitForFunction(()=>document.querySelector('.hero-illustration')?.dataset.auroraState==='skipped');
+      }
+      assert.equal(await page.locator('.hero-aurora-overlay').isVisible(), false);
+      assert.equal(await page.locator('.hero-illustration img').isVisible(), true);
+      assert.equal(await page.locator('.hero-illustration img').evaluate(img=>getComputedStyle(img).filter), 'none');
+      console.log('PASS '+mode+' '+(options.reducedMotion?'reduced motion':'JavaScript disabled')+' daytime fallback');
     } finally {await context.close();}
   }
 } finally {await browser.close();}

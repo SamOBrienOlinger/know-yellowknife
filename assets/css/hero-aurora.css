@@ -1,0 +1,32 @@
+/* One-shot decorative introduction; the source illustration remains unchanged. */
+.hero-illustration[data-aurora-state] { position: relative; isolation: isolate; }
+.hero-aurora-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; display: block; }
+.hero-aurora-overlay > svg { display: block; width: 100%; height: 100%; }
+.hero-aurora-overlay[hidden] { display: none !important; }
+.aurora-running .hero-aurora-overlay { animation: kyk-aurora-sky 2.5s ease-in-out both; }
+.aurora-running > img { animation: kyk-aurora-landscape 2.5s ease-in-out both; }
+.aurora-running .hero-aurora-far { animation: kyk-aurora-far 2.5s ease-in-out both; }
+.aurora-running .hero-aurora-near { animation: kyk-aurora-near 2.5s ease-in-out both; }
+
+@keyframes kyk-aurora-sky {
+  0%, 100% { opacity: 0; }
+  17%, 76% { opacity: 1; }
+}
+@keyframes kyk-aurora-landscape {
+  0%, 100% { filter: none; }
+  17%, 76% { filter: brightness(.43) saturate(.7) hue-rotate(9deg); }
+}
+@keyframes kyk-aurora-far {
+  0% { transform: translate(-22px, -7px); opacity: .5; }
+  48% { transform: translate(17px, 5px); opacity: .9; }
+  100% { transform: translate(35px, -4px); opacity: .6; }
+}
+@keyframes kyk-aurora-near {
+  0% { transform: translate(25px, -12px); opacity: .65; }
+  55% { transform: translate(-13px, 5px); opacity: 1; }
+  100% { transform: translate(-36px, -6px); opacity: .75; }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active), print {
+  .hero-aurora-overlay { display: none !important; animation: none !important; }
+  .aurora-running > img { animation: none !important; filter: none !important; }
+}
