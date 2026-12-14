@@ -167,8 +167,10 @@ h2{font-size:clamp(1.9rem,4vw,3rem)}
 .profile-links a:hover{background:var(--ice);border-color:var(--blue)}
 .profile-links svg{width:1.35rem;height:1.35rem;fill:currentColor;flex:none}
 .footer-note{margin-bottom:.4rem}
-.developer-credit{margin-top:0;font-size:.9rem;color:#dbe8ed}
-.developer-credit a{font-weight:800}
+.developer-credit{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem;margin-top:.4rem;font-size:.9rem;color:#dbe8ed}
+.developer-credit-logo{display:inline-flex;align-items:center;width:min(100%,28rem);max-width:100%;min-height:44px}
+.developer-credit-logo img{display:block;width:100%;height:auto}
+.developer-credit-copyright{max-width:100%;overflow-wrap:anywhere}
 @media(prefers-contrast:more){:root{--border:#356f70;--muted:#284f50}.card,.learning-card,.quiz-panel,.field input,.field select,.field textarea{border:2px solid currentColor}.site-header,.site-footer,.page-hero,.hero{background:#003b59}}
 @media(forced-colors:active){.button,.card,.learning-card,.quiz-panel,.answer-button,.translate-toggle,.translation-link{border:2px solid ButtonText}.button:focus-visible,.answer-button:focus-visible,.nav-toggle:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid Highlight;box-shadow:none}.progress-track span{background:Highlight}.answer-button.correct,.answer-button.incorrect{border:4px solid Highlight}}
 @media(print){.site-header,.nav-toggle,.topic-nav,.button-row,.callout,.site-footer{display:none!important}body{background:#fff;color:#000}.page-hero,.hero{background:#fff;color:#000;padding:1rem 0}.page-hero h1,.hero h1,.hero .lede{color:#000}.section,.pathways{padding:1.5rem 0}.card,.learning-card,.quiz-panel{box-shadow:none;border:1px solid #000}}
