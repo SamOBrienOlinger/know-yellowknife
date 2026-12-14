@@ -22,6 +22,7 @@ try {
             trace.started = performance.now();
             const overlay = scene.querySelector('.hero-aurora-overlay');
             const image = scene.querySelector('img');
+            const near = overlay.querySelector('.hero-aurora-near');
             trace.duration = getComputedStyle(overlay).animationDuration;
             trace.aligned = Math.abs(overlay.getBoundingClientRect().width - image.getBoundingClientRect().width) < 1 &&
               Math.abs(overlay.getBoundingClientRect().height - image.getBoundingClientRect().height) < 1;
@@ -30,6 +31,7 @@ try {
             trace.samples = 0;
             trace.peak = 0;
             trace.motion = [];
+            trace.timeline = [];
             const sample = () => {
               if (scene.dataset.auroraState !== 'running') return;
               const opacity = Number(getComputedStyle(overlay).opacity);
