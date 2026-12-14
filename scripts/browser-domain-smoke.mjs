@@ -34,7 +34,9 @@ try {
               if (scene.dataset.auroraState !== 'running') return;
               const opacity = Number(getComputedStyle(overlay).opacity);
               const filter = getComputedStyle(image).filter;
-              const transform = getComputedStyle(overlay.querySelector('.hero-aurora-near')).transform;
+              const transform = getComputedStyle(near).transform;
+              const time = near.getAnimations().find(animation => animation.animationName === 'kyk-aurora-near')?.currentTime;
+              if (typeof time === 'number' && Number.isFinite(time) && !trace.timeline.includes(time)) trace.timeline.push(time);
               trace.samples++;
               if (opacity > trace.peak) {
                 trace.peak = opacity;
@@ -57,11 +59,14 @@ try {
       const trace = await page.evaluate(() => window.__kykAuroraTrace);
       assert.equal(trace.duration, '2.5s');
       assert.ok(trace.aligned, 'Aurora overlay must align with the artwork at '+width+'px');
-      console.log('Aurora frame diagnostics '+mode+' '+width+'px '+JSON.stringify({samples:trace.samples,peak:trace.peak,mid:trace.mid,motionFrames:trace.motion?.length,elapsed:trace.ended-trace.started}));
+      console.log('Aurora frame diagnostics '+mode+' '+width+'px '+JSON.stringify({samples:trace.samples,peak:trace.peak,mid:trace.mid,motionFrames:trace.motion?.length,timelineSamples:trace.timeline?.length,elapsed:trace.ended-trace.started}));
       assert.ok(trace.peak > .8, 'Night sky must be visible in rendered frames');
       assert.match(trace.mid.filter, /brightness\(/);
       assert.notEqual(trace.mid.motion, 'none');
-      assert.ok(trace.motion.length > 1, 'Aurora ribbons must move across visible frames');
+      assert.ok(trace.timeline.length > 1 && trace.timeline.at(-1) > trace.timeline[0], 'The real aurora ribbon animation timeline must advance');
+      // Actual visible-frame samples remain diagnostic: the runner can drop most
+      // requestAnimationFrame callbacks. Independently check distinct transforms
+      // at fixed visible points of the real CSS animation below, in every engine.
       assert.ok(trace.ended - trace.started  >= 2300 && trace.ended - trace.started < 4000, 'One-shot sequence should settle after 2.5 seconds');
       assert.equal(await page.locator('.hero-aurora-overlay').getAttribute('hidden'), '');
       assert.equal(await page.locator('.hero-illustration img').evaluate(img=>getComputedStyle(img).filter), 'none');
@@ -111,6 +116,63 @@ try {
       assert.ok(await page.locator('#answer-options button').count()>0,'Quiz answers missing');
       assert.deepEqual(errors,[]);
       console.log('PASS '+mode+' '+width+'px rendering, navigation, privacy choice and quiz start');
+
+      // A separate page exercises the actual application-started CSS animations.
+      // Seek their native animation clocks while still in the running-state
+      // observer, not by substituting CSS or modifying the production script.
+      // Natural playback above remains untouched (including timing and cleanup).
+      const motionPage=await context.newPage();
+      try {
+        await motionPage.bringToFront();
+        await motionPage.addInitScript(() => {
+          const observer = new MutationObserver(() => {
+            const scene = document.querySelector('.hero-illustration[data-aurora-state="running"]');
+            if (!scene) return;
+            observer.disconnect();
+            try {
+              const overlay = scene.querySelector('.hero-aurora-overlay');
+              const image = scene.querySelector('img');
+              const near = overlay.querySelector('.hero-aurora-near');
+              const far = overlay.querySelector('.hero-aurora-far');
+              const targets = [[overlay,'kyk-aurora-sky'],[image,'kyk-aurora-landscape'],[near,'kyk-aurora-near'],[far,'kyk-aurora-far']];
+              const animations = targets.map(([element,name]) => {
+                const animation = element.getAnimations().find(candidate => candidate.animationName === name);
+                if (!animation) throw new Error('Missing actual CSS animation '+name);
+                return animation;
+              });
+              const durations = animations.map(animation => animation.effect.getComputedTiming().duration);
+              for (const animation of animations) animation.pause();
+              // All three times fall within the existing visible night plateau.
+              const frames = [600,1100,1700].map(time => {
+                for (const animation of animations) animation.currentTime = time;
+                return {time,opacity:Number(getComputedStyle(overlay).opacity),
+                  filter:getComputedStyle(image).filter,
+                  near:getComputedStyle(near).transform,far:getComputedStyle(far).transform};
+              });
+              window.__kykControlledMotion = {durations,frames};
+            } catch (error) {
+              window.__kykControlledMotion = {error:String(error)};
+            }
+          });
+          observer.observe(document,{subtree:true,attributes:true,attributeFilter:['data-aurora-state']});
+        });
+        await motionPage.goto(base);
+        await motionPage.waitForFunction(() => !!window.__kykControlledMotion, null, {timeout:10000});
+        const motion=await motionPage.evaluate(() => window.__kykControlledMotion);
+        assert.equal(motion.error,undefined,'Actual CSS motion sampling must succeed');
+        assert.deepEqual(motion.durations,[2500,2500,2500,2500]);
+        assert.equal(motion.frames.length,3);
+        for(const frame of motion.frames) {
+          assert.ok(frame.opacity>.8,'Night must be visible at sampled animation time '+frame.time);
+          assert.match(frame.filter,/brightness\(/);
+          assert.notEqual(frame.near,'none');
+          assert.notEqual(frame.far,'none');
+        }
+        assert.ok(new Set(motion.frames.map(frame=>frame.near)).size>1,'Aurora ribbons must move across visible frames');
+        assert.ok(new Set(motion.frames.map(frame=>frame.far)).size>1,'Far aurora ribbon must also move across visible frames');
+        console.log('PASS '+mode+' '+width+'px controlled visible aurora motion '+JSON.stringify(motion.frames));
+      } finally {await motionPage.close();}
+
     } finally {await context.close();}
   }
   for (const options of [{reducedMotion:'reduce'}, {javaScriptEnabled:false}]) {

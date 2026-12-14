@@ -17,10 +17,11 @@ const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
 };
 
-createServer(async (request, response) => {
+const server = createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
     const relativePath = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
@@ -42,6 +43,7 @@ createServer(async (request, response) => {
   } catch {
     response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
   }
-}).listen(port, host, () => {
-  console.log(`Know Yellowknife preview available on ${host}:${port}`);
+});
+server.listen(port, host, () => {
+  console.log(`Know Yellowknife preview available on ${host}:${server.address().port}`);
 });
