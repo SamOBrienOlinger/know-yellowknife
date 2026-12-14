@@ -1,12 +1,15 @@
-import './privacy.js?v=20261111';
-import { initialiseTranslationControl } from './translation.js?v=20260819';
+import './privacy.js?v=20261212-guide';
+import { initialiseTranslationControl } from './translation.js?v=20261212-guide';
 
 const toggle = document.querySelector('.nav-toggle');
 const menu = document.querySelector('#site-menu');
 
 if (toggle && menu) {
   const label = toggle.querySelector('.nav-toggle-label');
-  const icon = toggle.querySelector('.nav-toggle-icon');
+  // The unenhanced HTML keeps navigation visible. Collapse it only once this
+  // controller is ready, so a failed module never strands mobile readers.
+  toggle.closest('nav').dataset.enhanced = 'true';
+  toggle.hidden = false;
 
   function setMenu(open) {
     toggle.setAttribute('aria-expanded', String(open));
@@ -14,7 +17,6 @@ if (toggle && menu) {
     menu.classList.toggle('open', open);
     document.body.classList.toggle('menu-open', open);
     if (label) label.textContent = open ? 'Close' : 'Menu';
-    if (icon) icon.textContent = open ? '×' : '☰';
   }
 
   toggle.addEventListener('click', () => {
@@ -26,7 +28,9 @@ if (toggle && menu) {
   });
 
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+    // Let a nested translation disclosure or modal consume its own first Escape.
+    const nestedOpen = menu.querySelector('.translate-toggle[aria-expanded="true"]') || document.querySelector('#site-privacy-dialog[open]');
+    if (event.key === 'Escape' && !nestedOpen && toggle.getAttribute('aria-expanded') === 'true') {
       setMenu(false);
       toggle.focus();
     }
@@ -57,3 +61,8 @@ if (projectLinks && !projectLinks.querySelector('a[href="accessibility.html"]'))
 }
 
 initialiseTranslationControl(menu);
+
+document.querySelectorAll('[data-print]').forEach(button => {
+  button.hidden = false;
+  button.addEventListener('click', () => window.print());
+});

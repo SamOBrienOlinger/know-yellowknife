@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { readdir } from 'node:fs/promises';
+import { questions } from '../assets/data/questions.js';
+import { learningTarget } from '../assets/js/quiz-review.js';
 import { chromium, firefox, webkit } from 'playwright';
 const mode=process.argv[2];
 const base=process.env.TEST_BASE_URL || 'http://127.0.0.1:4173/';
@@ -61,9 +64,11 @@ async function verifyLogoDecoded(logo, {javascriptDisabled=false}={}) {
   console.log('PASS '+mode+' JavaScript-disabled actual logo rasterization '+JSON.stringify(pixels));
 }
 
+const pagePaths=(await readdir(new URL('../',import.meta.url))).filter(name=>name.endsWith('.html')).sort();
+assert.equal(pagePaths.length,20,'All generated pages must be tested');
 const browser=await ({chromium,firefox,webkit})[mode].launch();
 try {
-  for (const width of [1440,390]) {
+  for (const width of [1440,390,320]) {
     const context=await browser.newContext({viewport:{width,height:900}});
     const page=await context.newPage();
     const errors=[];
@@ -134,7 +139,7 @@ try {
       assert.equal(await page.locator('.hero-illustration').getAttribute('data-aurora-state'), 'complete');
       console.log('PASS '+mode+' '+width+'px aurora timing, alignment and daytime restoration');
       await page.locator('#site-privacy-banner [data-reject]').click();
-      if(width===390) {
+      if(width<=760) {
         const toggle=page.locator('.nav-toggle');
         await toggle.click();
         assert.equal(await toggle.getAttribute('aria-expanded'),'true');
@@ -144,7 +149,7 @@ try {
       }
       await page.locator('#site-menu a[data-nav="learn"]').click();
       assert.ok(page.url().endsWith('/learn.html'));
-      for(const path of ['index.html','learn.html','quiz.html','about.html','contact.html','privacy.html','accessibility.html']){
+      for(const path of pagePaths){
         const response=await page.goto(base+path);
         assert.equal(response.status(),200,path);
         assert.match(await page.title(),/Know Yellowknife/i);
@@ -159,6 +164,10 @@ try {
         await brand.scrollIntoViewIfNeeded();
         const logo=brand.locator('img');
         await verifyLogoDecoded(logo);
+        for(const image of await page.locator('.editorial-photo img').all()) {
+          await image.scrollIntoViewIfNeeded();
+          await verifyLogoDecoded(image);
+        }
         const layout=await brand.evaluate(link=>{
           const img=link.querySelector('img');
           const a=link.getBoundingClientRect(),b=img.getBoundingClientRect();
@@ -169,12 +178,67 @@ try {
         assert.ok(Math.abs(layout.width/layout.imageHeight-layout.naturalWidth/layout.naturalHeight)<.25,path+' wordmark aspect ratio');
         await brand.focus();
         assert.equal(await brand.evaluate(link=>document.activeElement===link),true,path+' footer link is keyboard focusable');
+        if(path==='contact.html') {
+          assert.equal(await page.locator('#contact-form').count(),0,'Unconfigured contact form must not appear');
+          assert.ok(await page.locator('a[href^="mailto:"]').count()>0,'Published email route must remain available');
+          assert.ok((await page.locator('main').innerText()).includes('no on-site message submission at present'),'Contact delivery status must be truthful');
+        }
       }
       await page.goto(new URL('quiz.html',base).href);
       await page.locator('#start-quiz').click();
       await page.locator('#question-panel').waitFor({state:'visible'});
       assert.ok((await page.locator('#question-text').innerText()).trim().length>0,'Quiz question missing');
       assert.ok(await page.locator('#answer-options button').count()>0,'Quiz answers missing');
+
+      // A genuine completed zero must not be mistaken for an absent attempt.
+      const seen=new Set(), expected=[];
+      for(let i=0;i<10;i++) {
+        assert.equal(await page.locator('#question-progress').innerText(),`Question ${i+1} of 10`);
+        const prompt=(await page.locator('#question-text').innerText()).trim();
+        const matches=questions.filter(q=>q.question===prompt);
+        assert.equal(matches.length,1,'Rendered question must have unique source data');
+        const q=matches[0];
+        assert.ok(!seen.has(q.id),'Question repeated within one attempt');
+        seen.add(q.id);
+        const wrong=(q.correctIndex+1)%q.options.length;
+        const buttons=page.locator('#answer-options button');
+        assert.equal(await buttons.nth(wrong).innerText(),q.options[wrong]);
+        await buttons.nth(wrong).click();
+        assert.equal(await page.locator('#current-score').innerText(),'0');
+        assert.ok((await page.locator('#feedback').innerText()).includes(q.explanation));
+        expected.push({q,wrong});
+        await page.locator('#next-question').click();
+      }
+      await page.locator('#results-panel').waitFor({state:'visible'});
+      assert.equal(await page.locator('#result-score').innerText(),'0/10');
+      assert.equal(await page.locator('#best-score-result').innerText(),'Best score this visit: 0/10 (not saved)');
+      const recap=page.locator('#quiz-review-list details');
+      assert.equal(await recap.count(),10);
+      for(let i=0;i<10;i++) {
+        const {q,wrong}=expected[i];
+        const entry=recap.nth(i);
+        await entry.locator('summary').focus();
+        await page.keyboard.press('Enter');
+        assert.equal(await entry.getAttribute('open'),'');
+        const answers=entry.locator('dd');
+        assert.equal(await answers.nth(0).innerText(),q.options[wrong]);
+        assert.equal(await answers.nth(1).innerText(),q.options[q.correctIndex]);
+        assert.ok((await entry.innerText()).includes(q.explanation));
+        assert.equal(await entry.locator('.quiz-review-links a').nth(0).getAttribute('href'),q.sourceUrl);
+        assert.equal(await entry.locator('.quiz-review-links a').nth(1).getAttribute('href'),learningTarget(q).href);
+      }
+      assert.ok(await page.locator('#quiz-journey-links a').count()>0,'Suggested journeys must be available');
+      assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('kykQuizHighScore'),localStorage.getItem('kykQuizSchema')]),[null,null],'Rejected optional storage must not retain quiz results');
+      await page.locator('#try-again').click();
+      assert.equal(await page.locator('#question-progress').innerText(),'Question 1 of 10');
+      assert.equal(await page.locator('#current-score').innerText(),'0');
+      const retryPrompt=(await page.locator('#question-text').innerText()).trim();
+      const retryQuestion=questions.find(q=>q.question===retryPrompt);
+      assert.ok(retryQuestion,'Retry question must come from the approved bank');
+      await page.locator('#answer-options button').nth(retryQuestion.correctIndex).click();
+      assert.equal(await page.locator('#current-score').innerText(),'1');
+      console.log('PASS '+mode+' '+width+'px complete quiz, ten answer records, zero-score distinction, privacy and retry');
+
       assert.deepEqual(errors,[]);
       console.log('PASS '+mode+' '+width+'px rendering, navigation, privacy choice and quiz start');
 
@@ -263,4 +327,17 @@ try {
       console.log('PASS '+mode+' '+(options.reducedMotion?'reduced motion':'JavaScript disabled')+' daytime fallback and footer branding');
     } finally {await context.close();}
   }
+  const reading=await browser.newContext({viewport:{width:390,height:844},javaScriptEnabled:false});
+  try {
+    const page=await reading.newPage();
+    await page.goto(new URL('learn.html',base).href);
+    assert.equal(await page.locator('.learning-card').count(),13,'All learning entries must be available without scripts');
+    assert.equal(await page.locator('#site-menu a[data-nav="learn"]').isVisible(),true,'Mobile navigation must remain available without scripts');
+    assert.equal(await page.getByText('Loading learning topics…').count(),0);
+    for(const path of ['journey-place-and-people.html','journey-language-and-belonging.html','journey-civic-life.html']) {
+      await page.goto(new URL(path,base).href);
+      assert.equal(await page.locator('.chapter-list > li').count(),3,path+' chapters must be available without scripts');
+    }
+    console.log('PASS '+mode+' static learning, journey chapters and mobile navigation without JavaScript');
+  } finally {await reading.close();}
 } finally {await browser.close();}

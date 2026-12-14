@@ -1,6 +1,6 @@
 # Know Yellowknife
 
-An educational website about Yellowknife’s peoples, histories, languages and civic life, designed to support learning and belonging.
+An independent guide to exploring Yellowknife, understanding its peoples and stories, and finding official routes to public participation.
 
 **HTML · CSS · JavaScript**
 
@@ -10,18 +10,19 @@ An educational website about Yellowknife’s peoples, histories, languages and c
 
 ## What you can explore
 
-- Source-linked learning cards and a replayable ten-question quiz.
-- Answer explanations and an optional device-local best score, saved only with permission.
+- Three short, source-linked learning journeys and thirteen reading entries, available without JavaScript.
+- Three practical visitor guides and two municipal participation guides, with source checks, specific access information and printable pages.
+- A replayable ten-question quiz with answer recap, relevant reading links and optional device-local best scores, saved only with permission.
 - Translation controls and accessibility information.
 - About, contact and privacy pages.
 
 ## Using the project
 
-1. Browse the Learn page and follow the sources attached to each topic.
-2. Answer ten questions in the Quiz and read the explanations.
-3. Replay to explore a different selection and compare your best score if you allow local storage.
+1. Choose Explore the city, Understand Yellowknife or Get involved from the homepage.
+2. Read a guide or a three-chapter journey, and continue with its official sources.
+3. Try ten untimed quiz questions, review all answers and follow suggested learning journeys.
 
-> **Project notes:** Content is independently compiled and has not undergone formal community review. The contact form validates locally without transmitting messages. Consult the cited Indigenous-led and official sources for their own accounts.
+> **Project notes:** Content is independently compiled and has not undergone formal community review. The contact page exposes the existing public email route. The configurable form is shown only after a monitored recipient, reply expectation and real form-service endpoint are confirmed. See [contact setup](docs/contact-setup.md). Consult the cited Indigenous-led and official sources for their own accounts.
 
 ## Entity relationship diagrams
 
@@ -51,7 +52,9 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open [localhost:8000](http://localhost:8000). Serve the repository over HTTP so module imports, relative assets and page links resolve correctly.
 
-Alternatively, use Node.js `>=20` and npm: run `npm run dev` from the repository root and open [localhost:4173](http://localhost:4173). The server uses Node's built-in modules; `npm install` is not required.
+Alternatively, use Node.js `>=20` and npm: run `npm run build`, then `npm run dev` from the repository root and open [localhost:4173](http://localhost:4173). The build and server use Node's built-in modules; `npm install` is not required.
+
+Edit the templates and data in `site/`, then run `npm run build`. The committed HTML is the public runtime: reading and navigation do not depend on a browser-side render. `npm run check:build` verifies that the generated pages match their sources. GitHub Pages serves the committed files directly.
 
 ## Repository guide
 
@@ -59,6 +62,10 @@ Alternatively, use Node.js `>=20` and npm: run `npm run dev` from the repository
 | --- | --- |
 | [index.html](index.html) | Primary browser entry point |
 | [assets/](assets/) | Project styles, scripts, data and imagery |
+| [site/](site/) | Shared templates, learning journeys, guide data and contact configuration |
+| [scripts/build-site.mjs](scripts/build-site.mjs) | Produces the twenty static public pages |
+| [docs/guide-sources.md](docs/guide-sources.md) | Source verification, editorial estimates and explicit unknowns for the pilot guides |
+| [docs/photo-credits.md](docs/photo-credits.md) | Photographer attribution and reuse terms |
 | [tests/](tests/) | Automated test source |
 | [package.json](package.json) | Package dependencies and available commands |
 
@@ -69,6 +76,8 @@ Use Node.js `>=20` and npm for the command below. The tests use Node's built-in 
 | Command | Purpose |
 | --- | --- |
 | `npm test` | Run the existing test suite |
+| `npm run build` | Regenerate public HTML from templates and data |
+| `npm run check:build` | Check that committed HTML is current |
 
 For a manual review, follow the main user journey, check keyboard navigation and narrow-screen layouts, and inspect the browser console for missing assets or failed requests.
 
@@ -97,6 +106,8 @@ The landing-page graphic novel artwork (`assets/images/hero-yellowknife-graphic-
 The supplied photograph was reinterpreted using OpenAI’s built-in image generation tool, with inked outlines, illustrated colours and no overlaid text. Paul Zizka is credited for the photographic inspiration; the graphic novel adaptation is AI-generated. This credit does not imply endorsement or change the original photograph’s rights.
 
 [Image-generation prompt](assets/images/hero-yellowknife-graphic-novel.prompt.txt)
+
+The editorial pages also use two licensed real photographs. See [photography credits](docs/photo-credits.md) for the creators, canonical source pages, dates and licences. SVG interface icons are Bootstrap Icons 1.13.1 under the [MIT licence](assets/icons/LICENSE).
 
 Developed by Sam O'Brien-Olinger. The learning approach evolved from AllyIndex, created for the Code Institute July 2024 hackathon; the [preserved AllyIndex documentation](ally-index/README.md) records its team, content and media acknowledgements.
 

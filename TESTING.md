@@ -1,8 +1,8 @@
-# Know Yellowknife MVP testing
+# Know Yellowknife testing
 
 ## Automated checks
 
-Run `npm test`. The suite validates:
+Run `npm run build`, `npm test` and `npm run check:build`. The suite validates:
 
 - a minimum of 20 approved quiz questions;
 - unique IDs, valid answers, unique choices and source URLs;
@@ -11,7 +11,9 @@ Run `npm test`. The suite validates:
 - every required page;
 - every internal page, stylesheet and script reference;
 - removal of legacy subject text from production pages;
-- homepage pathways without decorative sequence numbers;
+- homepage starting points, static learning entries and journey links;
+- no-attempt quiz history, legitimate saved zero scores, answer records and relevant next journeys;
+- contact receipt/error handling with mock transport; no live messages are sent;
 - translation language, link, keyboard and privacy safeguards;
 - key responsive and accessibility CSS protections.
 
@@ -29,7 +31,11 @@ Run `npm test`. The suite validates:
 - [ ] Open the Translate control with mouse, touch and keyboard; close it with Escape and verify focus returns to the control.
 - [ ] Check all six translation links and confirm Arabic uses a right-to-left translated layout.
 - [ ] Confirm no request to Google Translate is made until a language is chosen.
-- [ ] Submit the empty contact form and confirm native validation; complete it and confirm the page explicitly says nothing was sent.
+- [ ] Confirm the public email route and truthful reply expectation. Activate a form only with the operator's confirmed provider settings.
+- [ ] With an intercepted/mock endpoint, verify native validation, accepted receipts, HTTP/network errors, preserved entries, timeout uncertainty and duplicate-submit protection.
+- [ ] With JavaScript disabled, confirm all thirteen Learn entries, journey chapters, source links and mobile navigation remain available.
+- [ ] Finish ten quiz questions, expand each answer recap, verify source/topic links and confirm relevant next journeys.
+- [ ] Print a visitor guide and a learning journey; check facts, chapter order and usable source URLs.
 - [ ] Check external source links and the source register.
 - [ ] Run Lighthouse and axe against every page and the quiz intro/question/feedback/results states.
 - [ ] Test current Chrome, Firefox, Edge and Safari plus representative iOS/Android viewports.

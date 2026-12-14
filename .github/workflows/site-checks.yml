@@ -16,6 +16,7 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - run: npm run check:build
   pages-source:
     name: Confirm existing Pages publishing source (read only)
     runs-on: ubuntu-latest
