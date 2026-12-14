@@ -3,32 +3,62 @@ import { chromium, firefox, webkit } from 'playwright';
 const mode=process.argv[2];
 const base=process.env.TEST_BASE_URL || 'http://127.0.0.1:4173/';
 
-// Scrolling a lazy image into view does not synchronously start its request
-// in every engine (notably Firefox). Wait for the actual element to finish
-// loading before decoding it, without fetching a substitute or changing
-// its loading policy. A broken image must still fail.
-async function verifyLogoDecoded(logo) {
-  await logo.evaluate(img => new Promise((resolve, reject) => {
-    const loaded = () => {
-      cleanup();
-      if (img.naturalWidth > 0 && img.naturalHeight > 0) resolve();
-      else reject(new Error('Footer image has no intrinsic dimensions: '+img.currentSrc));
-    };
-    const failed = () => {
-      cleanup();
-      reject(new Error('Footer image load failed: '+img.currentSrc));
-    };
-    const cleanup = () => {
-      clearTimeout(timer);
-      img.removeEventListener('load', loaded);
-      img.removeEventListener('error', failed);
-    };
-    const timer = setTimeout(failed, 10000);
-    img.addEventListener('load', loaded, {once:true});
-    img.addEventListener('error', failed, {once:true});
-    if (img.complete) loaded();
-  }));
-  await logo.evaluate(img => img.decode());
+// Bound waits in the Node test driver, not in the page: a context with
+// JavaScript disabled must not rely on page timers, listeners or asynchronous
+// page callbacks to settle an image test. Poll the actual DOM image only;
+// do not change loading policy, fetch another image or retry its request.
+async function bounded(operation, label, timeout=10000) {
+  let timer;
+  try {
+    return await Promise.race([
+      operation(),
+      new Promise((_,reject) => {timer=setTimeout(()=>reject(new Error(label+' timed out')),timeout);})
+    ]);
+  } finally {clearTimeout(timer);}
+}
+async function verifyLogoDecoded(logo, {javascriptDisabled=false}={}) {
+  await bounded(async () => {
+    const deadline=Date.now()+10000;
+    let state;
+    do {
+      state=await logo.evaluate(img=>({complete:img.complete,width:img.naturalWidth,height:img.naturalHeight,src:img.currentSrc}));
+      if(state.complete && state.width>0 && state.height>0) return;
+      await new Promise(resolve=>setTimeout(resolve,50));
+    } while(Date.now()<deadline);
+    throw new Error('Footer image did not load: '+JSON.stringify(state));
+  },'Footer image load');
+  if(!javascriptDisabled) {
+    await bounded(()=>logo.evaluate(img=>img.decode()),'Footer image decode');
+    return;
+  }
+  // With site JavaScript disabled, an asynchronous image.decode() promise
+  // may never settle in a browser's page realm. Prove actual decode/render
+  // synchronously instead, using the *existing loaded image* at its intrinsic
+  // resolution. A broken, blank or wrong-colour image cannot pass; the
+  // separate source-integrity and published-byte checks pin the entire SVG.
+  const pixels=await bounded(()=>logo.evaluate(img=>{
+    const canvas=img.ownerDocument.createElement('canvas');
+    canvas.width=img.naturalWidth;
+    canvas.height=img.naturalHeight;
+    const context=canvas.getContext('2d',{willReadFrequently:true});
+    context.drawImage(img,0,0);
+    const data=context.getImageData(0,0,canvas.width,canvas.height).data;
+    const colors=[[237,244,255],[183,213,237],[127,168,201]];
+    const counts=[0,0,0];
+    let transparent=0;
+    for(let i=0;i<data.length;i+=4) {
+      if(data[i+3]===0) transparent++;
+      if(data[i+3]<250) continue;
+      for(let c=0;c<colors.length;c++) {
+        if(colors[c].every((channel,j)=>Math.abs(data[i+j]-channel)<=2)) counts[c]++;
+      }
+    }
+    const rect=img.getBoundingClientRect();
+    return {width:canvas.width,height:canvas.height,counts,transparent,renderedWidth:rect.width,renderedHeight:rect.height};
+  }),'JavaScript-disabled footer rasterization');
+  assert.ok(pixels.width>0 && pixels.height>0 && pixels.renderedWidth>0 && pixels.renderedHeight>0,'Footer image must have intrinsic and rendered dimensions');
+  assert.ok(pixels.transparent>0 && pixels.counts.every(count=>count>=20),'Actual footer SVG must rasterize with all three approved wordmark colours and transparent background: '+JSON.stringify(pixels));
+  console.log('PASS '+mode+' JavaScript-disabled actual logo rasterization '+JSON.stringify(pixels));
 }
 
 const browser=await ({chromium,firefox,webkit})[mode].launch();
@@ -210,17 +240,24 @@ try {
     const context=await browser.newContext({viewport:{width:390,height:844},...options});
     try {
       const page=await context.newPage();
+      const fallback=options.reducedMotion?'reduced motion':'JavaScript disabled';
+      console.log('START '+mode+' '+fallback+' fallback navigation');
       await page.goto(base);
+      console.log('CHECK '+mode+' '+fallback+' fallback navigation completed');
       if(options.reducedMotion) {
         await page.waitForFunction(()=>document.querySelector('.hero-illustration')?.dataset.auroraState==='skipped');
+      } else {
+        assert.equal(await page.locator('.hero-illustration').getAttribute('data-aurora-state'),'loading','Site scripts must not start when JavaScript is disabled');
       }
       assert.equal(await page.locator('.hero-aurora-overlay').isVisible(), false);
       assert.equal(await page.locator('.hero-illustration img').isVisible(), true);
       assert.equal(await page.locator('.hero-illustration img').evaluate(img=>getComputedStyle(img).filter), 'none');
       const credit=page.locator('.site-footer .developer-credit');
       const brand=credit.getByRole('link',{name:'Social Fabric Software',exact:true});
+      console.log('CHECK '+mode+' '+fallback+' daytime and footer elements');
       await brand.scrollIntoViewIfNeeded();
-      await verifyLogoDecoded(brand.locator('img'));
+      console.log('CHECK '+mode+' '+fallback+' footer scrolled into view');
+      await verifyLogoDecoded(brand.locator('img'),{javascriptDisabled:options.javaScriptEnabled===false});
       assert.equal(await brand.getAttribute('href'),'https://www.socialfabricsoftware.com/#top');
       assert.equal(await credit.locator('.developer-credit-copyright').innerText(),'Copyright © 2026. All rights reserved');
       console.log('PASS '+mode+' '+(options.reducedMotion?'reduced motion':'JavaScript disabled')+' daytime fallback and footer branding');
