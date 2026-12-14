@@ -2,6 +2,35 @@ import assert from 'node:assert/strict';
 import { chromium, firefox, webkit } from 'playwright';
 const mode=process.argv[2];
 const base=process.env.TEST_BASE_URL || 'http://127.0.0.1:4173/';
+
+// Scrolling a lazy image into view does not synchronously start its request
+// in every engine (notably Firefox). Wait for the actual element to finish
+// loading before decoding it, without fetching a substitute or changing
+// its loading policy. A broken image must still fail.
+async function verifyLogoDecoded(logo) {
+  await logo.evaluate(img => new Promise((resolve, reject) => {
+    const loaded = () => {
+      cleanup();
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) resolve();
+      else reject(new Error('Footer image has no intrinsic dimensions: '+img.currentSrc));
+    };
+    const failed = () => {
+      cleanup();
+      reject(new Error('Footer image load failed: '+img.currentSrc));
+    };
+    const cleanup = () => {
+      clearTimeout(timer);
+      img.removeEventListener('load', loaded);
+      img.removeEventListener('error', failed);
+    };
+    const timer = setTimeout(failed, 10000);
+    img.addEventListener('load', loaded, {once:true});
+    img.addEventListener('error', failed, {once:true});
+    if (img.complete) loaded();
+  }));
+  await logo.evaluate(img => img.decode());
+}
+
 const browser=await ({chromium,firefox,webkit})[mode].launch();
 try {
   for (const width of [1440,390]) {
@@ -99,7 +128,7 @@ try {
         assert.equal(await credit.locator('.developer-credit-copyright').innerText(),'Copyright © 2026. All rights reserved');
         await brand.scrollIntoViewIfNeeded();
         const logo=brand.locator('img');
-        await logo.evaluate(img=>img.decode());
+        await verifyLogoDecoded(logo);
         const layout=await brand.evaluate(link=>{
           const img=link.querySelector('img');
           const a=link.getBoundingClientRect(),b=img.getBoundingClientRect();
@@ -191,7 +220,7 @@ try {
       const credit=page.locator('.site-footer .developer-credit');
       const brand=credit.getByRole('link',{name:'Social Fabric Software',exact:true});
       await brand.scrollIntoViewIfNeeded();
-      await brand.locator('img').evaluate(img=>img.decode());
+      await verifyLogoDecoded(brand.locator('img'));
       assert.equal(await brand.getAttribute('href'),'https://www.socialfabricsoftware.com/#top');
       assert.equal(await credit.locator('.developer-credit-copyright').innerText(),'Copyright © 2026. All rights reserved');
       console.log('PASS '+mode+' '+(options.reducedMotion?'reduced motion':'JavaScript disabled')+' daytime fallback and footer branding');
