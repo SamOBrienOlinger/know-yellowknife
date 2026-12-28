@@ -6,7 +6,9 @@ An independent guide to exploring Yellowknife, understanding its peoples and sto
 
 [Visit the website](https://know-yellowknife.socialfabricsoftware.com/) · [Getting started](#getting-started) · [Data model](#entity-relationship-diagrams) · [Repository guide](#repository-guide) · [Checks](#checks-and-review) · [Credits](#credits-and-reuse)
 
-<img src="assets/images/hero-yellowknife-graphic-novel.webp" alt="Graphic novel illustration of Yellowknife and its surrounding lakes and autumn forest" width="880">
+<a href="https://know-yellowknife.socialfabricsoftware.com/"><img src="assets/images/hero-yellowknife-graphic-novel.webp" alt="Know Yellowknife live homepage preview: graphic novel illustration of the city and surrounding lakes and autumn forest" width="880"></a>
+
+<sub>Live homepage preview from <a href="https://know-yellowknife.socialfabricsoftware.com/">know-yellowknife.socialfabricsoftware.com</a>, reviewed 18 December 2026.</sub>
 
 ## What you can explore
 
