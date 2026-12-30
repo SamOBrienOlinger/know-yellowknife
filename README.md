@@ -93,13 +93,17 @@ GitHub Pages publishes from the root of `sam-dev-1.0`; its custom domain is `kno
 
 ## Useful resources
 
-- [Exploring Yellowknife — Destination Canada](https://travel.destinationcanada.com/en-us/things-to-do/exploring-yellowknife): an introduction to the city’s culture, museums, food, outdoor activities and seasonal experiences.
+- [Exploring Yellowknife · Destination Canada](https://travel.destinationcanada.com/en-us/things-to-do/exploring-yellowknife): an introduction to the city’s culture, museums, food, outdoor activities and seasonal experiences.
 
 ## Further reading
 
 - [Documentation for ally-index](ally-index/README.md)
 
 ## Credits and reuse
+
+### Community flags
+
+The [community flag chart](assets/images/nwt-community-flags.svg) contains 33 original GIFs from the [FOTW Flags Of The World website at https://www.fotw.info/](https://www.fotw.info/). The [credits page](https://know-yellowknife.socialfabricsoftware.com/credits.html#community-flags) lists the illustrators, links each community to its source and identifies earlier designs. Keep the individual drawings unchanged and follow the [contributors’ conditions](https://www.fotw.info/Flags/disclaim.html).
 
 ### Hero image inspiration
 

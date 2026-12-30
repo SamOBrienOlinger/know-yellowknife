@@ -147,8 +147,34 @@ try {
         assert.equal(await toggle.getAttribute('aria-expanded'),'false');
         await toggle.click();
       }
+      const groups=page.locator('#site-menu .nav-dropdown');
+      assert.equal(await groups.count(),5);
+      for (const group of await groups.all()) {
+        await group.locator('summary').click();
+        assert.equal(await groups.locator('ul:visible').count(),1,'One dropdown at a time');
+        const options=group.locator('ul');
+        assert.ok(await options.locator('a[href*="#"]').count()>=2,'Section links are available');
+        const box=await options.boundingBox();
+        assert.ok(box && box.x>=-1 && box.x+box.width<=width+1,'Dropdown fits the viewport');
+      }
+      await page.keyboard.press('Escape');
+      assert.equal(await groups.locator('ul:visible').count(),0);
+      assert.equal(await groups.last().locator('summary').evaluate(el=>document.activeElement===el),true);
+      const understand=groups.filter({has:page.locator('#nav-learn')}).locator('summary');
+      await understand.focus();
+      await page.keyboard.press('Enter');
       await page.locator('#site-menu a[data-nav="learn"]').click();
       assert.ok(page.url().endsWith('/learn.html'));
+      if (width<=760) await page.locator('.nav-toggle').click();
+      await understand.click();
+      await page.locator('#nav-learn a[href="learn.html#language"]').click();
+      await page.waitForURL('**/learn.html#language');
+      await page.waitForFunction(()=>{
+        const top=document.querySelector('#language').getBoundingClientRect().top;
+        return top>=document.querySelector('.site-header').getBoundingClientRect().bottom && top<window.innerHeight;
+      });
+      assert.equal(await groups.locator('ul:visible').count(),0,'Selecting a destination closes the dropdown');
+      assert.equal(await page.locator('.nav-toggle').getAttribute('aria-expanded'),'false');
       for(const path of pagePaths){
         const response=await page.goto(base+path);
         assert.equal(response.status(),200,path);
@@ -175,7 +201,11 @@ try {
         });
         assert.ok(layout.height>=44,path+' footer link must have a 44px touch target');
         assert.ok(layout.width>0&&layout.imageHeight>0&&layout.left>=-1&&layout.right<=layout.viewport+1,path+' wordmark must fit the viewport');
-        assert.ok(Math.abs(layout.width/layout.imageHeight-layout.naturalWidth/layout.naturalHeight)<.25,path+' wordmark aspect ratio');
+        // WebKit can report the scaled size of a loaded SVG in whole CSS pixels.
+        // Compare both measurements to the actual approved viewBox.
+        const ratio=2349.5/140;
+        assert.ok(Math.abs(layout.naturalHeight-layout.naturalWidth/ratio)<1,path+' wordmark intrinsic dimensions');
+        assert.ok(Math.abs(layout.width/layout.imageHeight-ratio)<.25,path+' wordmark aspect ratio');
         await brand.focus();
         assert.equal(await brand.evaluate(link=>document.activeElement===link),true,path+' footer link is keyboard focusable');
         if(path==='contact.html') {
@@ -187,6 +217,7 @@ try {
       await page.goto(new URL('quiz.html',base).href);
       await page.locator('#start-quiz').click();
       await page.locator('#question-panel').waitFor({state:'visible'});
+      assert.equal(await page.locator('#nav-quiz a[href="#question-panel"]').count(),1,'Quiz navigation follows the active question');
       assert.ok((await page.locator('#question-text').innerText()).trim().length>0,'Quiz question missing');
       assert.ok(await page.locator('#answer-options button').count()>0,'Quiz answers missing');
 
@@ -210,6 +241,7 @@ try {
         await page.locator('#next-question').click();
       }
       await page.locator('#results-panel').waitFor({state:'visible'});
+      assert.equal(await page.locator('#nav-quiz a[href="#quiz-review-heading"]').count(),1,'Completed quiz links to answer review');
       assert.equal(await page.locator('#result-score').innerText(),'0/10');
       assert.equal(await page.locator('#best-score-result').innerText(),'Best score this visit: 0/10 (not saved)');
       const recap=page.locator('#quiz-review-list details');
@@ -332,7 +364,9 @@ try {
     const page=await reading.newPage();
     await page.goto(new URL('learn.html',base).href);
     assert.equal(await page.locator('.learning-card').count(),13,'All learning entries must be available without scripts');
+    await page.locator('#site-menu .nav-dropdown').filter({has:page.locator('#nav-learn')}).locator('summary').click();
     assert.equal(await page.locator('#site-menu a[data-nav="learn"]').isVisible(),true,'Mobile navigation must remain available without scripts');
+    assert.equal(await page.locator('#nav-learn a[href="learn.html#place"]').isVisible(),true,'Deep links work without scripts');
     assert.equal(await page.getByText('Loading learning topics…').count(),0);
     for(const path of ['journey-place-and-people.html','journey-language-and-belonging.html','journey-civic-life.html']) {
       await page.goto(new URL(path,base).href);

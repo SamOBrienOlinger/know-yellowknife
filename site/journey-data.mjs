@@ -1,7 +1,7 @@
 import { sources } from '../assets/data/content.js';
 
 const sourceLink = key => ({
-  label: sources[key].title.startsWith(sources[key].publisher) ? sources[key].title : `${sources[key].publisher} — ${sources[key].title}`,
+  label: sources[key].title.startsWith(sources[key].publisher) ? sources[key].title : `${sources[key].publisher}: ${sources[key].title}`,
   href: sources[key].url
 });
 

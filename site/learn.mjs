@@ -11,7 +11,7 @@ const journeyCards = journeys.map(journey => `
     <h3><a href="journey-${escape(journey.slug)}.html">${escape(journey.title)}</a></h3>
     <p>${escape(journey.summary)}</p>
     <p class="small-note"><strong>You’ll leave with:</strong> ${escape(journey.outcome)}</p>
-    <a class="text-link" href="journey-${escape(journey.slug)}.html">Start this journey <span class="sr-only">— ${escape(journey.title)}</span><span aria-hidden="true"> →</span></a>
+    <a class="text-link" href="journey-${escape(journey.slug)}.html">Start this journey<span class="sr-only">, ${escape(journey.title)}</span><span aria-hidden="true"> →</span></a>
   </article>`).join('');
 
 const topics = learningSections.map(section => `
@@ -23,7 +23,7 @@ const topics = learningSections.map(section => `
     </div>
     <div class="learning-grid">${section.items.map(item => {
       const source = sources[item.source];
-      const sourceLabel = source.title.startsWith(source.publisher) ? source.title : `${source.publisher} — ${source.title}`;
+      const sourceLabel = source.title.startsWith(source.publisher) ? source.title : `${source.publisher}: ${source.title}`;
       return `
       <article class="learning-card">
         <span class="scope-tag">${escape(item.scope)}</span>

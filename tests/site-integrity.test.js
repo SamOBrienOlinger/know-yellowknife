@@ -80,21 +80,23 @@ test('responsive layout preserves gutters and compact component actions', async 
   assert.match(css, /#question-text\{font-size:clamp\(1\.65rem,7vw,1\.9rem\)/);
 });
 
-test('about page credits Social Fabric Software with accessible profile links', async () => {
+test('about page uses the same accessible portfolio wordmark as the footer', async () => {
   const html = await readFile(resolve(root, 'about.html'), 'utf8');
   assert.match(html, /id="sam-tim-solutions">Social Fabric Software</);
   assert.match(html, /provides services in a private capacity in response to bespoke briefs/);
   assert.match(html, /educate and empower individuals, families and communities/);
-  assert.match(html, /href="https:\/\/share\.google\/zgwtj8LFfnwQGIv5n"[^>]+aria-label="Social Fabric Software on LinkedIn/);
-  assert.match(html, /href="https:\/\/github\.com\/SamOBrienOlinger"[^>]+aria-label="Sam O’Brien-Olinger on GitHub/);
-  assert.match(html, /<svg aria-hidden="true"/);
+  const article = html.match(/<article[^>]*>([\s\S]*?)<\/article>/)[1];
+  const footer = html.slice(html.indexOf('<footer'));
+  const wordmark = footer.match(/<a class="developer-credit-logo[^>]*>.*?<\/a>/)[0];
+  assert.ok(article.includes(wordmark));
+  assert.doesNotMatch(article, /profile-links|LinkedIn|GitHub/);
 });
 
 test('every standard site footer uses the exact approved wordmark and copyright', async () => {
   const logo = await readFile(resolve(root, 'assets/images/social-fabric-wordmark-dark.svg'));
   const hash = createHash('sha1').update('blob ' + logo.length + '\0').update(logo).digest('hex');
-  // Git blob identity of the approved dark-surface navbar SVG at portfolio revision 26ded5e0f38b7d3a89d5e2050611b154746344b4.
-  assert.equal(hash, '979684021c8da5eaa22710c0f242c701fbdd38f6', 'The footer logo must match the approved portfolio asset byte for byte');
+  // The approved portfolio wordmark (979684021c8da5eaa22710c0f242c701fbdd38f6) with only its SVG title shortened.
+  assert.equal(hash, '12a648befda1f26eeb502e6ca5ef8f0bcf3bc722', 'The footer logo must match the approved artwork and its accessible title');
   assert.equal(pages.length, 20, "Every generated public page must retain the approved footer");
   for (const name of pages) {
     const html = await readFile(resolve(root, name), 'utf8');
@@ -105,5 +107,34 @@ test('every standard site footer uses the exact approved wordmark and copyright'
     assert.match(footer, /<img src="assets\/images\/social-fabric-wordmark-dark\.svg" width="2350" height="140" alt="Social Fabric Software"/);
     assert.ok(footer.includes('<span class="developer-credit-copyright">Copyright © 2026. All rights reserved</span>'), name + ' needs the requested notice');
     assert.doesNotMatch(footer, /Designed and developed by|href="about\.html#sam-tim-solutions"/);
+  }
+});
+
+test('public pages omit the retired captions and em dashes', async () => {
+  for (const name of [...pages, 'assets/data/content.js', 'assets/data/questions.js', 'assets/images/social-fabric-wordmark-dark.svg']) {
+    const source = await readFile(resolve(root, name), 'utf8');
+    assert.doesNotMatch(source, /\u2014|&mdash;|&#8212;|&#x2014;/i, name);
+    assert.doesNotMatch(source, /An illustrated view of Yellowknife, between lake and city\.|Independent and source-led\./i, name);
+  }
+});
+
+test('the homepage links to a standalone chart with 33 distinct flags and matching credits', async () => {
+  const home = await readFile(resolve(root, 'index.html'), 'utf8');
+  const chart = await readFile(resolve(root, 'assets/images/nwt-community-flags.svg'), 'utf8');
+  const credits = await readFile(resolve(root, 'credits.html'), 'utf8');
+  assert.match(home, /<a class="flag-chart" href="assets\/images\/nwt-community-flags.svg#full-size">\s*<img src="assets\/images\/nwt-community-flags.svg"/);
+  assert.match(home, /href="credits.html#community-flags"/);
+  assert.match(chart, /<svg id="full-size"/);
+  assert.match(credits, /id="community-flags"/);
+  const flags = [...chart.matchAll(/<image [^>]+href="data:image\/gif;base64,([^"]+)"\/>\s*<text y="120">([^<]+)<\/text>/g)];
+  assert.equal(flags.length, 33);
+  assert.equal(new Set(flags.map(([, data]) => data)).size, 33);
+  const names = new Set(flags.map(([, , label]) => label));
+  assert.equal(names.size, 33);
+  for (const label of ['Dettah / Ndilǫ', 'Kátł’odeeche', 'Yellowknife']) assert.ok(names.has(label), label);
+  for (const [, data, name] of flags) {
+    const bytes = Buffer.from(data, 'base64');
+    assert.match(bytes.subarray(0, 6).toString(), /^GIF8[79]a$/, name);
+    assert.ok(credits.includes('translate="no">' + name + '</a>'), name + ' needs a source');
   }
 });

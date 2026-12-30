@@ -37,7 +37,7 @@ test('translation control is keyboard accessible and privacy preserving by defau
   assert.match(source, /noopener noreferrer/);
   assert.doesNotMatch(source, /translate_a\/element\.js/);
   assert.match(source, /document\.documentElement\.dir = language\.direction/);
-  assert.match(source, /Automated translation — not human reviewed/);
+  assert.match(source, /Automated translation, not human reviewed/);
   assert.match(source, /complete website translations require translation and independent review by qualified fluent speakers/);
   assert.match(source, /Dene Kǝdǝ́ \(North Slavey\)/);
   assert.match(source, /Wıı̀lıı̀deh dialect/);

@@ -1,5 +1,5 @@
 export const sources={
- city:{title:'City of Yellowknife — Indigenous Peoples of the North',url:'https://www.yellowknife.ca/culture-and-heritage/indigenous-peoples/indigenous-people-of-the-north',publisher:'City of Yellowknife'},
+ city:{title:'City of Yellowknife: Indigenous Peoples of the North',url:'https://www.yellowknife.ca/culture-and-heritage/indigenous-peoples/indigenous-people-of-the-north',publisher:'City of Yellowknife'},
  reconciliation:{title:'Truth and Reconciliation',url:'https://www.yellowknife.ca/indigenous-partnerships/truth-and-reconciliation',publisher:'City of Yellowknife'},
  ykdfn:{title:'Yellowknives Dene First Nation',url:'https://ykdene.com/',publisher:'Yellowknives Dene First Nation'},
  language:{title:'Language, Culture & History',url:'https://ykdene.com/government/language-culture-history/',publisher:'Yellowknives Dene First Nation'},

@@ -162,10 +162,6 @@ h2{font-size:clamp(1.9rem,4vw,3rem)}
   .callout{padding:1.35rem}
   .quiz-status{align-items:flex-start;flex-direction:column;gap:.1rem}
 }
-.profile-links{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.5rem 0 2.5rem}
-.profile-links a{display:inline-flex;align-items:center;gap:.55rem;min-height:44px;padding:.65rem .9rem;border:1px solid var(--border);border-radius:.55rem;color:var(--blue-dark);font-weight:800;text-decoration:none}
-.profile-links a:hover{background:var(--ice);border-color:var(--blue)}
-.profile-links svg{width:1.35rem;height:1.35rem;fill:currentColor;flex:none}
 .footer-note{margin-bottom:.4rem}
 .developer-credit{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem;margin-top:.4rem;font-size:.9rem;color:#dbe8ed}
 .developer-credit-logo{display:inline-flex;align-items:center;width:min(100%,28rem);max-width:100%;min-height:44px}
