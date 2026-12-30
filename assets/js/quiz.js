@@ -1,4 +1,4 @@
-import { questions } from '../data/questions.js';
+import { questions } from '../data/questions.js?v=20261230';
 import { selectQuestions, validateQuestions } from './quiz-engine.js';
 import { createAnswerRecord, readQuizHistory, recordQuizAttempt, quizAttemptMarker, suggestedJourneys } from './quiz-review.js';
 import { privacy } from './privacy.js?v=20261212-guide';
@@ -47,12 +47,29 @@ window.addEventListener('siteprivacyclear', () => {
 
 function showOnly(panel) {
   [els.intro, els.question, els.results].forEach(element => { element.hidden = element !== panel; });
+
+  // The introduction disappears during an attempt. Link to the visible
+  // controls instead, without reloading the quiz or losing the current score.
+  const navigation = $('nav-quiz');
+  if (navigation) {
+    const links = panel === els.question
+      ? [['question-panel', 'Current question'], ['current-score', 'Current score']]
+      : [['results-panel', 'Your result'], ['quiz-review-heading', 'Review your answers'], ['try-again', 'Try again']];
+    navigation.replaceChildren(...links.map(([id, label]) => {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = '#' + id;
+      link.textContent = label;
+      item.append(link);
+      return item;
+    }));
+  }
 }
 
 function sourceLink(record) {
   const link = document.createElement('a');
   link.href = record.sourceUrl;
-  link.textContent = `Read the source — ${record.sourceTitle}`;
+  link.textContent = `Read the source · ${record.sourceTitle}`;
   if (record.sourceUrl.startsWith('http')) {
     link.target = '_blank';
     link.rel = 'noopener noreferrer';

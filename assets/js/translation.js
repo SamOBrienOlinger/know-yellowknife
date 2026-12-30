@@ -23,7 +23,7 @@ export const indigenousLanguageOptions = Object.freeze([
     code: 'iu',
     langTag: 'iu-Cans',
     label: 'Inuktut (Inuktitut)',
-    context: 'Automated translation — not human reviewed',
+    context: 'Automated translation, not human reviewed',
     direction: 'ltr',
     translate: true
   }
@@ -99,7 +99,7 @@ export const initialiseTranslationControl = menu => {
     link.rel = 'noopener noreferrer';
     link.hreflang = language.langTag;
     link.lang = language.langTag;
-    link.textContent = `${language.nativeLabel} — ${language.label} (automated)`;
+    link.textContent = `${language.nativeLabel} · ${language.label} (automated)`;
 
     const newTab = document.createElement('span');
     newTab.className = 'sr-only';
@@ -129,7 +129,7 @@ export const initialiseTranslationControl = menu => {
     link.rel = 'noopener noreferrer';
     link.hreflang = language.translate ? language.langTag : 'en';
     if (language.translate) link.lang = language.langTag;
-    link.textContent = `${language.label} — ${language.context}`;
+    link.textContent = `${language.label} · ${language.context}`;
 
     const newTab = document.createElement('span');
     newTab.className = 'sr-only';
@@ -159,7 +159,12 @@ export const initialiseTranslationControl = menu => {
     toggle.setAttribute('aria-expanded', String(open));
   });
 
-  list.addEventListener('click', () => closePanel(false));
+  panel.addEventListener('click', event => {
+    if (event.target.closest('a')) closePanel(false);
+  });
+  document.addEventListener('focusin', event => {
+    if (!panel.hidden && !item.contains(event.target) && !document.querySelector('#site-privacy-dialog[open]')) closePanel(false);
+  });
   document.addEventListener('click', event => {
     if (!panel.hidden && !item.contains(event.target)) closePanel(false);
   });

@@ -6,7 +6,7 @@ Source descriptions, creator names and copyright declarations were read from Wik
 
 - Local file: `assets/images/visitor-yellowknife-skyline.jpg`
 - Photograph: **Yellowknife, Northwest Territories**
-- Creator: **Quintin Soloviev** — [creator page](https://commons.wikimedia.org/wiki/User:Quintinsoloviev)
+- Creator: **Quintin Soloviev** · [creator page](https://commons.wikimedia.org/wiki/User:Quintinsoloviev)
 - Canonical source: [Wikimedia Commons photograph page](https://commons.wikimedia.org/wiki/File:Yellowknife,_Northwest_Territories.jpg)
 - Original file: [JPEG](https://upload.wikimedia.org/wikipedia/commons/a/af/Yellowknife%2C_Northwest_Territories.jpg)
 - Licence: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
@@ -21,7 +21,7 @@ Source descriptions, creator names and copyright declarations were read from Wik
 
 - Local file: `assets/images/visitor-heritage-centre.jpg`
 - Photograph: **Prince of Wales Museum Yellowknife Northwest Territories Canada 15A**
-- Creator: **WinterCity296 / WinterforceMedia** — [creator page](https://commons.wikimedia.org/wiki/User:WinterCity296)
+- Creator: **WinterCity296 / WinterforceMedia** · [creator page](https://commons.wikimedia.org/wiki/User:WinterCity296)
 - Canonical source: [Wikimedia Commons photograph page](https://commons.wikimedia.org/wiki/File:Prince_of_Wales_Museum_Yellowknife_Northwest_Territories_Canada_15A.jpg)
 - Original file: [JPEG](https://upload.wikimedia.org/wikipedia/commons/2/26/Prince_of_Wales_Museum_Yellowknife_Northwest_Territories_Canada_15A.jpg)
 - Copyright declaration: **Public domain**, released by its creator using [PD-self](https://commons.wikimedia.org/wiki/Template:PD-self), explicitly present in the file-page wikitext.

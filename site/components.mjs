@@ -15,5 +15,5 @@ export function photo(kind='city') {
 export const guideHref = guide => `guide-${guide.id}.html`;
 export const isCivic = guide => guide.kind==='civic'||guide.kind==='participate';
 export function guideCard(guide) {
-  return `<article class="card guide-card"><p class="eyebrow">${escape(isCivic(guide)?'Civic guide':'Practical guide')}</p><h3><a href="${guideHref(guide)}">${escape(guide.title)}</a></h3><p>${escape(guide.summary)}</p><p class="small-note">${icon('clock')} ${escape(guide.cardMeta||guide.planningTime||guide.estimatedTime)}</p><a class="text-link" href="${guideHref(guide)}">Read the guide <span class="sr-only">— ${escape(guide.title)}</span>${icon('arrow-right')}</a></article>`;
+  return `<article class="card guide-card" id="${escape(guide.id)}"><p class="eyebrow">${escape(isCivic(guide)?'Civic guide':'Practical guide')}</p><h3><a href="${guideHref(guide)}">${escape(guide.title)}</a></h3><p>${escape(guide.summary)}</p><p class="small-note">${icon('clock')} ${escape(guide.cardMeta||guide.planningTime||guide.estimatedTime)}</p><a class="text-link" href="${guideHref(guide)}">Read the guide<span class="sr-only">, ${escape(guide.title)}</span>${icon('arrow-right')}</a></article>`;
 }
