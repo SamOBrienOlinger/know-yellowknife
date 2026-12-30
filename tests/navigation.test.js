@@ -13,6 +13,7 @@ test('five navigation disclosures lead to the page and its main sections', () =>
     about: ['mission', 'editorial-approach', 'sam-tim-solutions', 'sources', 'brand-status'],
   };
   const nav = header('home', 'index.html');
+  assert.match(nav, /aria-label="KYK Know Yellowknife home"/);
   const groups = [...nav.matchAll(/<details class="nav-dropdown"[^>]*>([\s\S]*?)<\/details>/g)];
   assert.equal(groups.length, Object.keys(links).length);
   for (const [, group] of groups) {

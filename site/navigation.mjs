@@ -45,7 +45,7 @@ export function header(active, filename) {
 
   return `<a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header"><nav class="nav container" aria-label="Main navigation">
-    <a class="brand" href="index.html" aria-label="Know Yellowknife home"><span class="brand-mark" aria-hidden="true">KYK</span><span>Know Yellowknife</span></a>
+    <a class="brand" href="index.html" aria-label="KYK Know Yellowknife home"><span class="brand-mark" aria-hidden="true">KYK</span> <span>Know Yellowknife</span></a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-menu" hidden><span class="nav-toggle-label">Menu</span><span class="nav-toggle-icon" aria-hidden="true"><span class="icon-menu">${icon('list')}</span><span class="icon-close">${icon('x-lg')}</span></span></button>
     <ul id="site-menu" class="nav-list">${groups}</ul>
   </nav></header>`;
